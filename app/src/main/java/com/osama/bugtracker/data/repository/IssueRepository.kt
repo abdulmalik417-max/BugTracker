@@ -240,18 +240,74 @@ class IssueRepository(
             }
             try {
                 val response = api.updateObject(remoteId, issue.request())
-                if (response.isSuccessful) {
-                    markSynced(issue)
-                } else {
-                    val message = errorCategory(response.code())
-                    recordFailure(issue, message, errors, addToErrors = false)
-                    errors.add(message)
+                when {
+                    response.isSuccessful -> markSynced(issue)
+                    response.code() == 404 || response.code() == 410 ->
+                        recoverMissingRemoteOnUpdate(issue, errors)
+
+                    else -> {
+                        val message = errorCategory(response.code())
+                        recordFailure(issue, message, errors, addToErrors = false)
+                        errors.add(message)
+                    }
                 }
             } catch (e: IOException) {
                 recordFailure(issue, NETWORK_ERROR, errors)
             } catch (e: Exception) {
                 recordFailure(issue, UNKNOWN_ERROR, errors)
             }
+        }
+    }
+
+    /**
+     * Recovers an update whose remote record disappeared.
+     *
+     * A complete lookup either finds a replacement record to reuse or confirms
+     * that recreation is safe. An uncertain lookup keeps the issue pending.
+     */
+    private suspend fun recoverMissingRemoteOnUpdate(
+        issue: IssueEntity,
+        errors: MutableList<String>,
+    ) {
+        when (val lookup = lookupByClientIssueId(issue.clientIssueId)) {
+            is LookupResult.Found -> {
+                val recovered = issue.copy(
+                    remoteId = lookup.issue.remoteId,
+                    remoteCreateMayHaveSucceeded = false,
+                )
+                dao.update(recovered)
+                val retry = api.updateObject(lookup.issue.remoteId, recovered.request())
+                if (retry.isSuccessful) {
+                    markSynced(recovered)
+                } else {
+                    val message = errorCategory(retry.code())
+                    recordFailure(recovered, message, errors, addToErrors = false)
+                    errors.add(message)
+                }
+            }
+
+            is LookupResult.Absent -> {
+                dao.update(issue.copy(remoteCreateMayHaveSucceeded = true))
+                val created = api.createObject(issue.request())
+                val newRemoteId = created.body()?.id?.takeIf { it.isNotBlank() }
+                if (created.isSuccessful && newRemoteId != null) {
+                    dao.update(
+                        issue.copy(
+                            remoteId = newRemoteId,
+                            syncState = SyncState.SYNCED,
+                            syncAttempts = 0,
+                            lastSyncError = null,
+                            remoteCreateMayHaveSucceeded = false,
+                        ),
+                    )
+                } else {
+                    val message = errorCategory(created.code())
+                    recordFailure(issue, message, errors, addToErrors = false)
+                    errors.add(message)
+                }
+            }
+
+            is LookupResult.Uncertain -> recordFailure(issue, UNKNOWN_ERROR, errors)
         }
     }
 
