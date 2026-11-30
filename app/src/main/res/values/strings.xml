@@ -64,8 +64,14 @@
 
     <string name="offline_banner">You\'re offline. Changes are saved locally.</string>
     <string name="all_synced">All changes synced</string>
-    <string name="pending_count">%1$d pending</string>
-    <string name="failed_count">%1$d failed - tap to retry</string>
+    <plurals name="pending_count">
+        <item quantity="one">%d pending</item>
+        <item quantity="other">%d pending</item>
+    </plurals>
+    <plurals name="failed_count">
+        <item quantity="one">%d failed - tap to retry</item>
+        <item quantity="other">%d failed - tap to retry</item>
+    </plurals>
     <string name="retry">Retry</string>
     <string name="saved_offline">Saved offline. Your changes will sync when you are back online.</string>
     <string name="sync_failed_message">Sync failed. Please try again.</string>
