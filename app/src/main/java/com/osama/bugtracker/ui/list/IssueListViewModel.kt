@@ -12,13 +12,11 @@ import androidx.lifecycle.viewModelScope
 import com.osama.bugtracker.data.local.IssueEntity
 import com.osama.bugtracker.data.local.IssueStatus
 import com.osama.bugtracker.data.repository.IssueRepository
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 /** Status tabs shown above the issue list. */
 enum class StatusFilter(val status: IssueStatus? = null) {
@@ -39,6 +37,7 @@ data class IssueListUiState(
 /** Holds and updates the reactive state of the issue list screen. */
 class IssueListViewModel(
     private val repository: IssueRepository,
+    private val syncRequester: (Boolean) -> Unit,
 ) : ViewModel() {
     private val searchQuery = MutableStateFlow("")
     private val selectedFilter = MutableStateFlow(StatusFilter.ALL)
@@ -74,10 +73,8 @@ class IssueListViewModel(
         selectedFilter.value = filter
     }
 
-    /** Requests a pull-to-refresh synchronization. */
+    /** Requests a pull-to-refresh synchronization through WorkManager. */
     fun refresh() {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.sync(forcePull = true)
-        }
+        syncRequester(true)
     }
 }
