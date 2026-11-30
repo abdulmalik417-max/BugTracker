@@ -1,0 +1,21 @@
+# Local machine configuration
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Gradle and compiler caches
+.gradle/
+.kotlin/
+build/
+.gradleCache/
+
+# Android build outputs
+captures/
+.externalNativeBuild/
+.cxx/
+outputs/
+
+# Keystores and credentials
+*.keystore
+*.jks
