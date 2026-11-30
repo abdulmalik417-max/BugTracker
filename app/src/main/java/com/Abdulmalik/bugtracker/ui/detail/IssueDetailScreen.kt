@@ -48,6 +48,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.Abdulmalik.bugtracker.R
 import com.Abdulmalik.bugtracker.data.local.IssueStatus
 import com.Abdulmalik.bugtracker.ui.components.PriorityChip
+import com.Abdulmalik.bugtracker.ui.detail.DeleteEvent.Deleted
+import com.Abdulmalik.bugtracker.ui.detail.DeleteEvent.Failed
 import com.Abdulmalik.bugtracker.ui.components.StatusChip
 import com.Abdulmalik.bugtracker.ui.components.SyncBadge
 import com.Abdulmalik.bugtracker.ui.list.formatIssueDate
@@ -60,12 +62,16 @@ fun IssueDetailScreen(
     issueId: Long,
     onBack: () -> Unit,
     onEdit: (Long) -> Unit,
+    onDeleted: () -> Unit,
+    onIssueMissing: () -> Unit,
+    onMessage: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: IssueDetailViewModel = viewModel(factory = factory)
     val issue by viewModel.issue.collectAsStateWithLifecycle()
     var hasLoaded by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var navigatedAway by remember { mutableStateOf(false) }
 
     LaunchedEffect(issueId) {
         viewModel.load(issueId)
@@ -73,8 +79,22 @@ fun IssueDetailScreen(
     LaunchedEffect(issue) {
         if (issue != null) {
             hasLoaded = true
-        } else if (hasLoaded) {
-            onBack()
+        } else if (hasLoaded && !navigatedAway) {
+            navigatedAway = true
+            onIssueMissing()
+        }
+    }
+    LaunchedEffect(Unit) {
+        viewModel.deleteEvents.collect { event ->
+            when (event) {
+                Deleted -> {
+                    navigatedAway = true
+                    onMessage(R.string.issue_deleted)
+                    onDeleted()
+                }
+
+                Failed -> onMessage(R.string.delete_failed_message)
+            }
         }
     }
 
@@ -193,7 +213,7 @@ fun IssueDetailScreen(
                     TextButton(
                         onClick = {
                             showDeleteDialog = false
-                            viewModel.delete(onBack)
+                            viewModel.delete()
                         },
                     ) {
                         Text(text = stringResource(R.string.confirm_delete))
