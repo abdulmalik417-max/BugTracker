@@ -34,7 +34,7 @@ used. `minSdk = 26`; `compileSdk`/`targetSdk = 36`.
 ## 4. Package structure
 
 ```
-com.osama.bugtracker
+com.Abdulmalik.bugtracker
 ├── BugTrackerApp.kt, MainActivity.kt
 ├── data.local      → IssueEntity, IssueDao, AppDatabase
 ├── data.remote     → ApiConfig, IssueDto, IssueApi, RetrofitProvider
@@ -139,7 +139,7 @@ technical exception details are never shown to the user.
 ## 13. Backend and public-data warning
 
 Backend: `https://api.restful-api.dev/` with workspace key
-`bugtracker-unit3-osama-anwar-mohsen`. The documented public limit is 50
+`bugtracker-unit3-abdulmalik-mohsen`. The documented public limit is 50
 requests per day. The service is shared and public: the workspace key is only a
 filtering identifier, not authentication, authorization, or privacy. Do not
 store passwords, personal data, or sensitive information in issues.

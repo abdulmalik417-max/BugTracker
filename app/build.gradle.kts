@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.osama.bugtracker"
+    namespace = "com.Abdulmalik.bugtracker"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.osama.bugtracker"
+        applicationId = "com.Abdulmalik.bugtracker"
         minSdk = 26
         targetSdk = 36
         versionCode = 3
