@@ -13,6 +13,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.osama.bugtracker.data.local.AppDatabase
 import com.osama.bugtracker.data.remote.RetrofitProvider
 import com.osama.bugtracker.data.repository.IssueRepository
+import com.osama.bugtracker.sync.NetworkMonitor
 import com.osama.bugtracker.sync.SyncScheduler
 import com.osama.bugtracker.ui.detail.IssueDetailViewModel
 import com.osama.bugtracker.ui.editor.IssueEditorViewModel
@@ -27,6 +28,9 @@ class BugTrackerApp : Application() {
     val repository: IssueRepository by lazy {
         IssueRepository(database.issueDao(), issueApi) { requestSync(false) }
     }
+
+    /** Real connectivity state used by the UI status bar. */
+    val networkMonitor: NetworkMonitor by lazy { NetworkMonitor(this) }
 
     /** Factory that creates ViewModels with the shared repository. */
     val viewModelFactory: BugTrackerViewModelFactory by lazy {
