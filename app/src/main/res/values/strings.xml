@@ -61,4 +61,13 @@
     <string name="discard_title">Discard unsaved changes?</string>
     <string name="discard_message">Your edits will be lost.</string>
     <string name="discard_confirm">Discard</string>
+
+    <string name="offline_banner">You\'re offline. Changes are saved locally.</string>
+    <string name="all_synced">All changes synced</string>
+    <string name="pending_count">%1$d pending</string>
+    <string name="failed_count">%1$d failed - tap to retry</string>
+    <string name="retry">Retry</string>
+    <string name="saved_offline">Saved offline. Your changes will sync when you are back online.</string>
+    <string name="sync_failed_message">Sync failed. Please try again.</string>
+    <string name="sync_complete">Sync complete.</string>
 </resources>
