@@ -53,6 +53,10 @@ interface IssueDao {
     @Query("SELECT * FROM issues WHERE syncState IN (:states) ORDER BY updatedAt ASC")
     suspend fun getByStates(states: List<SyncState>): List<IssueEntity>
 
+    /** Returns a set of issues in one state that are still eligible for automatic retry. */
+    @Query("SELECT * FROM issues WHERE syncState = :state AND syncAttempts < :maxAttempts ORDER BY updatedAt ASC")
+    suspend fun getByStateEligible(state: SyncState, maxAttempts: Int): List<IssueEntity>
+
     /** Returns pending issues whose attempts have reached the permanent-failure threshold. */
     @Query("SELECT * FROM issues WHERE syncState != :synced AND syncAttempts >= :attempts")
     suspend fun getFailedPending(synced: SyncState, attempts: Int): List<IssueEntity>
