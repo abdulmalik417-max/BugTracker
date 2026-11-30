@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,7 +76,7 @@ fun SyncStatusBar(modifier: Modifier = Modifier) {
             )
 
             failed > 0 -> StatusSurface(
-                text = stringResource(R.string.failed_count, failed),
+                text = pluralStringResource(R.plurals.failed_count, failed, failed),
                 warning = true,
                 onClick = {
                     scope.launch(Dispatchers.IO) { SyncScheduler.retryNow(context) }
@@ -83,7 +84,7 @@ fun SyncStatusBar(modifier: Modifier = Modifier) {
             )
 
             pending > 0 -> StatusSurface(
-                text = stringResource(R.string.pending_count, pending),
+                text = pluralStringResource(R.plurals.pending_count, pending, pending),
             )
 
             else -> StatusSurface(text = stringResource(R.string.all_synced))
