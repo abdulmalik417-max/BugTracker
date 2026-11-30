@@ -49,6 +49,11 @@ class IssueRepository(
     private val api: IssueApi,
     private val requestSync: () -> Unit,
 ) {
+    companion object {
+        /** Attempts after which a pending issue is treated as permanently failed. */
+        const val MAX_ATTEMPTS_PER_ISSUE = 5
+    }
+
     /** Observes visible issues ordered by last local update. */
     fun observeIssues(): Flow<List<IssueEntity>> =
         dao.observeIssues(SyncState.PENDING_DELETE)
