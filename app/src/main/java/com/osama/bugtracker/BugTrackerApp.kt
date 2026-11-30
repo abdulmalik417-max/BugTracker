@@ -10,6 +10,8 @@ package com.osama.bugtracker
 import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.CreationExtras
 import com.osama.bugtracker.data.local.AppDatabase
 import com.osama.bugtracker.data.remote.RetrofitProvider
 import com.osama.bugtracker.data.repository.IssueRepository
@@ -55,17 +57,28 @@ class BugTrackerViewModelFactory(
     private val repository: IssueRepository,
     private val syncRequester: (Boolean) -> Unit,
 ) : ViewModelProvider.Factory {
-    /** Creates the requested ViewModel using the application dependencies. */
+    /** Creates ViewModels that do not need saved state. */
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
-        modelClass.isAssignableFrom(IssueListViewModel::class.java) ->
-            IssueListViewModel(repository, syncRequester) as T
-
         modelClass.isAssignableFrom(IssueDetailViewModel::class.java) ->
             IssueDetailViewModel(repository) as T
 
+        else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+    }
+
+    /** Uses CreationExtras to restore the platform-provided SavedStateHandle. */
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(
+        modelClass: Class<T>,
+        extras: CreationExtras,
+    ): T = when {
+        modelClass.isAssignableFrom(IssueListViewModel::class.java) ->
+            IssueListViewModel(repository, syncRequester, extras.createSavedStateHandle()) as T
+
         modelClass.isAssignableFrom(IssueEditorViewModel::class.java) ->
-            IssueEditorViewModel(repository) as T
+            IssueEditorViewModel(repository, extras.createSavedStateHandle()) as T
+
+        modelClass.isAssignableFrom(IssueDetailViewModel::class.java) -> create(modelClass)
 
         else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }
