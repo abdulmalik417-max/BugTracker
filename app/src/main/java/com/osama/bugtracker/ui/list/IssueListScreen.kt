@@ -39,17 +39,22 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,9 +67,14 @@ import com.osama.bugtracker.ui.components.EmptyState
 import com.osama.bugtracker.ui.components.PriorityChip
 import com.osama.bugtracker.ui.components.StatusChip
 import com.osama.bugtracker.ui.components.SyncBadge
+import com.osama.bugtracker.ui.components.SyncStatusBar
+import com.osama.bugtracker.ui.components.syncMessageFor
+import com.osama.bugtracker.sync.SyncScheduler
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 private const val REFRESH_THRESHOLD = 120f
 
@@ -86,9 +96,23 @@ fun IssueListScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var pullOffset by remember { mutableFloatStateOf(0f) }
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(Unit) {
+        viewModel.syncReports.collect { report ->
+            snackbarHostState.showSnackbar(context.getString(syncMessageFor(report)))
+        }
+    }
+
+    val retryFailed: () -> Unit = {
+        scope.launch(Dispatchers.IO) { SyncScheduler.retryNow(context) }
+    }
 
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(text = stringResource(R.string.app_name)) },
@@ -136,6 +160,8 @@ fun IssueListScreen(
                 },
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+                SyncStatusBar()
+
                 AnimatedVisibility(visible = pullOffset > 0f) {
                     LinearProgressIndicator(
                         progress = (pullOffset / REFRESH_THRESHOLD).coerceIn(0f, 1f),
@@ -189,7 +215,11 @@ fun IssueListScreen(
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(items = state.issues, key = { it.id }) { issue ->
-                            IssueCard(issue = issue, onClick = { onOpenIssue(issue.id) })
+                            IssueCard(
+                                issue = issue,
+                                onClick = { onOpenIssue(issue.id) },
+                                onRetryFailed = retryFailed,
+                            )
                         }
                     }
                 }
@@ -199,7 +229,11 @@ fun IssueListScreen(
 }
 
 @Composable
-private fun IssueCard(issue: IssueEntity, onClick: () -> Unit) {
+private fun IssueCard(
+    issue: IssueEntity,
+    onClick: () -> Unit,
+    onRetryFailed: () -> Unit,
+) {
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
@@ -237,7 +271,11 @@ private fun IssueCard(issue: IssueEntity, onClick: () -> Unit) {
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                SyncBadge(syncState = issue.syncState, syncAttempts = issue.syncAttempts)
+                SyncBadge(
+                    syncState = issue.syncState,
+                    syncAttempts = issue.syncAttempts,
+                    onRetry = onRetryFailed,
+                )
             }
         }
     }

@@ -8,6 +8,7 @@
 package com.osama.bugtracker.ui.components
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,6 +36,7 @@ fun SyncBadge(
     syncState: SyncState,
     syncAttempts: Int,
     modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null,
 ) {
     val failed = syncState != SyncState.SYNCED &&
         syncAttempts >= IssueRepository.MAX_ATTEMPTS_PER_ISSUE
@@ -65,5 +68,17 @@ fun SyncBadge(
             color = color,
             style = MaterialTheme.typography.labelMedium,
         )
+        if (failed && onRetry != null) {
+            TextButton(
+                onClick = onRetry,
+                modifier = Modifier.padding(start = 4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.retry),
+                    color = color,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
     }
 }
