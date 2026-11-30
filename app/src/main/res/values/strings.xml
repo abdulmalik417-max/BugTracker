@@ -58,4 +58,7 @@
     <string name="save">Save</string>
     <string name="error_title_required">Title is required</string>
     <string name="title_max">Maximum 100 characters</string>
+    <string name="discard_title">Discard unsaved changes?</string>
+    <string name="discard_message">Your edits will be lost.</string>
+    <string name="discard_confirm">Discard</string>
 </resources>

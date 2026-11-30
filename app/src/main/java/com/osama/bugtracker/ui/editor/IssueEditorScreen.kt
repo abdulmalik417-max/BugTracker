@@ -7,6 +7,7 @@
  */
 package com.osama.bugtracker.ui.editor
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -32,6 +34,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -54,6 +59,11 @@ fun IssueEditorScreen(
 ) {
     val viewModel: IssueEditorViewModel = viewModel(factory = factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var showDiscardDialog by remember { mutableStateOf(false) }
+
+    BackHandler {
+        if (state.isDirty) showDiscardDialog = true else onBack()
+    }
 
     LaunchedEffect(issueId) {
         if (issueId == 0L) viewModel.reset() else viewModel.load(issueId)
@@ -164,6 +174,30 @@ fun IssueEditorScreen(
                     }
                 }
             }
+        }
+
+        if (showDiscardDialog) {
+            AlertDialog(
+                onDismissRequest = { showDiscardDialog = false },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDiscardDialog = false
+                            viewModel.discardChanges()
+                            onBack()
+                        },
+                    ) {
+                        Text(text = stringResource(R.string.discard_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDiscardDialog = false }) {
+                        Text(text = stringResource(R.string.cancel))
+                    }
+                },
+                title = { Text(text = stringResource(R.string.discard_title)) },
+                text = { Text(text = stringResource(R.string.discard_message)) },
+            )
         }
     }
 }
