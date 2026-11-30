@@ -7,6 +7,7 @@
  */
 package com.osama.bugtracker.ui.list
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.osama.bugtracker.data.local.IssueEntity
@@ -17,6 +18,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+
+private const val KEY_SEARCH = "searchQuery"
+private const val KEY_FILTER = "statusFilter"
 
 /** Status tabs shown above the issue list. */
 enum class StatusFilter(val status: IssueStatus? = null) {
@@ -38,9 +42,16 @@ data class IssueListUiState(
 class IssueListViewModel(
     private val repository: IssueRepository,
     private val syncRequester: (Boolean) -> Unit,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private val searchQuery = MutableStateFlow("")
-    private val selectedFilter = MutableStateFlow(StatusFilter.ALL)
+    private val searchQuery = MutableStateFlow(
+        savedStateHandle.get<String>(KEY_SEARCH).orEmpty(),
+    )
+    private val selectedFilter = MutableStateFlow(
+        savedStateHandle.get<String>(KEY_FILTER)
+            ?.let { runCatching { StatusFilter.valueOf(it) }.getOrNull() }
+            ?: StatusFilter.ALL,
+    )
 
     /** Visible issues after applying the current search and status filter. */
     val uiState: StateFlow<IssueListUiState> = combine(
@@ -65,11 +76,13 @@ class IssueListViewModel(
 
     /** Updates the search text. */
     fun onSearchQueryChange(value: String) {
+        savedStateHandle[KEY_SEARCH] = value
         searchQuery.value = value
     }
 
     /** Selects a status filter tab. */
     fun onFilterSelected(filter: StatusFilter) {
+        savedStateHandle[KEY_FILTER] = filter.name
         selectedFilter.value = filter
     }
 
