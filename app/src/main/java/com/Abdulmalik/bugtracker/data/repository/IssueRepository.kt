@@ -130,6 +130,7 @@ class IssueRepository(
         title: String,
         description: String,
         priority: IssuePriority,
+        status: IssueStatus = IssueStatus.OPEN,
         clientIssueId: String = UUID.randomUUID().toString(),
     ): Long {
         val now = System.currentTimeMillis()
@@ -139,7 +140,7 @@ class IssueRepository(
                 title = title.trim(),
                 description = description.trim(),
                 priority = priority,
-                status = IssueStatus.OPEN,
+                status = status,
                 createdAt = now,
                 updatedAt = now,
                 syncState = SyncState.PENDING_CREATE,

@@ -8,14 +8,19 @@
 package com.Abdulmalik.bugtracker.ui.editor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -23,6 +28,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -50,6 +57,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.Abdulmalik.bugtracker.R
 import com.Abdulmalik.bugtracker.data.local.IssuePriority
 import com.Abdulmalik.bugtracker.data.local.IssueStatus
+import com.Abdulmalik.bugtracker.ui.theme.PriorityCritical
+import com.Abdulmalik.bugtracker.ui.theme.PriorityHigh
+import com.Abdulmalik.bugtracker.ui.theme.PriorityLow
+import com.Abdulmalik.bugtracker.ui.theme.PriorityMedium
 
 /** Create/edit screen; an issueId of zero means a new issue. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,6 +139,7 @@ fun IssueEditorScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(16.dp)
+                .imePadding()
                 .verticalScroll(rememberScrollState()),
         ) {
             OutlinedTextField(
@@ -158,32 +170,52 @@ fun IssueEditorScreen(
                 text = stringResource(R.string.field_priority),
                 style = MaterialTheme.typography.titleSmall,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            ) {
                 IssuePriority.entries.forEach { priority ->
+                    val color = priority.color()
                     FilterChip(
                         selected = state.priority == priority,
                         onClick = { viewModel.onPriorityChange(priority) },
                         label = { Text(text = stringResource(priority.label())) },
+                        leadingIcon = {
+                            if (state.priority == priority) SelectionDot(color)
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = color.copy(alpha = 0.22f),
+                            selectedLabelColor = color,
+                            selectedLeadingIconColor = color,
+                        ),
                     )
                 }
             }
 
-            if (state.isEditing) {
-                Text(
-                    text = stringResource(R.string.field_status),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IssueStatus.entries.forEach { status ->
-                        FilterChip(
-                            selected = state.status == status,
-                            onClick = { viewModel.onStatusChange(status) },
-                            label = { Text(text = stringResource(status.label())) },
-                        )
-                    }
+            Text(
+                text = stringResource(R.string.field_status),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            ) {
+                IssueStatus.entries.forEach { status ->
+                    val color = MaterialTheme.colorScheme.primary
+                    FilterChip(
+                        selected = state.status == status,
+                        onClick = { viewModel.onStatusChange(status) },
+                        label = { Text(text = stringResource(status.label())) },
+                        leadingIcon = {
+                            if (state.status == status) SelectionDot(color)
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = color.copy(alpha = 0.20f),
+                            selectedLabelColor = color,
+                            selectedLeadingIconColor = color,
+                        ),
+                    )
                 }
             }
         }
@@ -212,6 +244,23 @@ fun IssueEditorScreen(
             )
         }
     }
+}
+
+@Composable
+private fun SelectionDot(color: Color) {
+    Box(
+        modifier = Modifier
+            .size(8.dp)
+            .background(color, CircleShape),
+    )
+}
+
+@Composable
+private fun IssuePriority.color() = when (this) {
+    IssuePriority.LOW -> PriorityLow
+    IssuePriority.MEDIUM -> PriorityMedium
+    IssuePriority.HIGH -> PriorityHigh
+    IssuePriority.CRITICAL -> PriorityCritical
 }
 
 private fun IssuePriority.label() = when (this) {

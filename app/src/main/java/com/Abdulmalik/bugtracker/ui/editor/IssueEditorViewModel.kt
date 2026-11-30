@@ -150,6 +150,7 @@ class IssueEditorViewModel(
                     title = title,
                     description = current.description.trim(),
                     priority = current.priority,
+                    status = current.status,
                     clientIssueId = draftClientIssueId(),
                 )
             } else {
