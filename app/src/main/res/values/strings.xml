@@ -76,4 +76,9 @@
     <string name="saved_offline">Saved offline. Your changes will sync when you are back online.</string>
     <string name="sync_failed_message">Sync failed. Please try again.</string>
     <string name="sync_complete">Sync complete.</string>
+    <string name="issue_deleted">Issue deleted.</string>
+    <string name="delete_failed_message">Could not delete the issue. Please try again.</string>
+    <string name="clear_search">Clear search</string>
+    <string name="search_empty_title">No matching issues</string>
+    <string name="search_empty_message">Try a different search or clear the search field.</string>
 </resources>
