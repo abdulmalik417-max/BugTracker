@@ -4,6 +4,10 @@ Author: Abdulmalik Mohsen
 
 Assignment Activity Unit 3
 
+Application ID: `com.Abdulmalik.bugtracker`
+
+Repository: https://github.com/abdulmalik417-max/BugTracker
+
 ## 1. Overview
 
 Bug Tracker is a native Android application for creating, editing, and tracking
@@ -144,7 +148,32 @@ requests per day. The service is shared and public: the workspace key is only a
 filtering identifier, not authentication, authorization, or privacy. Do not
 store passwords, personal data, or sensitive information in issues.
 
-## 14. Git workflow
+## 14. Delete navigation behavior
+
+Deletion is confirmed in a dialog, then `IssueDetailViewModel` writes the local
+delete request through `IssueRepository` and emits a single one-shot
+`DeleteEvent`. The detail screen consumes that event once and calls an
+idempotent navigation action that pops to the existing `issues` list
+destination (`popBackStack("issues", false)`). An issue that disappears from
+observation uses the same action, guarded by a `navigatedAway` flag so only one
+navigation occurs. No `finish()`, `finishAffinity()`, or launcher intent is
+used: the app stays open on the main issue list and can immediately continue
+with another issue. Pending remote deletion remains in Room for WorkManager;
+if local persistence fails, a snackbar reports the failure and no success is
+claimed.
+
+## 15. Backend workspace migration
+
+The active workspace key is `bugtracker-unit3-abdulmalik-mohsen`. The previous
+key was `bugtracker-unit3-osama-anwar-mohsen`, but no remote records were found
+under it at migration time, so no remote data was modified or deleted. Because
+the public API provides no complete paginated workspace listing, full remote
+migration could not be guaranteed; new records use the new key only, and any
+old records remain untouched in the public workspace. A separate local
+database may exist under the old `com.osama.bugtracker` application ID; it was
+not uninstalled or destroyed.
+
+## 16. Git workflow
 
 Work was performed on `main` through feature branches and real `--no-ff` merges,
 followed by hotfix and release branches. Commits use conventional prefixes
@@ -169,7 +198,7 @@ hotfix), `v1.2` (reliable sync, lifecycle state, polished UI).
 
 Remote: `https://github.com/abdulmalik417-max/BugTracker.git`
 
-## 15. Build and run
+## 17. Build and run
 
 Open the project in Android Studio and run the `app` configuration, or use:
 
@@ -180,7 +209,15 @@ Open the project in Android Studio and run the `app` configuration, or use:
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
-## 16. Essential Git commands
+Launch on a connected device or emulator:
+
+```powershell
+& $Adb shell pm list packages | Select-String "Abdulmalik"
+.\gradlew.bat installDebug
+& $Adb shell monkey -p com.Abdulmalik.bugtracker 1
+```
+
+## 18. Essential Git commands
 
 ```bash
 git status
