@@ -16,6 +16,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.osama.bugtracker.ui.detail.IssueDetailViewModel
+import com.osama.bugtracker.ui.editor.IssueEditorViewModel
+import com.osama.bugtracker.ui.list.IssueListViewModel
 
 /** Application container that centralizes dependency creation in one small place. */
 class BugTrackerApp : Application() {
@@ -28,6 +33,11 @@ class BugTrackerApp : Application() {
     /** Single source of truth for issue data. */
     val repository: IssueRepository by lazy {
         IssueRepository(database.issueDao(), issueApi, ::requestSync)
+    }
+
+    /** Factory that creates ViewModels with the shared repository. */
+    val viewModelFactory: BugTrackerViewModelFactory by lazy {
+        BugTrackerViewModelFactory(repository)
     }
 
     private var syncJob: Job? = null
@@ -44,5 +54,25 @@ class BugTrackerApp : Application() {
         syncJob = applicationScope.launch {
             repository.sync(forcePull = forcePull)
         }
+    }
+}
+
+/** Simple ViewModel factory that can later be extended with CreationExtras. */
+class BugTrackerViewModelFactory(
+    private val repository: IssueRepository,
+) : ViewModelProvider.Factory {
+    /** Creates the requested ViewModel using the application repository. */
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
+        modelClass.isAssignableFrom(IssueListViewModel::class.java) ->
+            IssueListViewModel(repository) as T
+
+        modelClass.isAssignableFrom(IssueDetailViewModel::class.java) ->
+            IssueDetailViewModel(repository) as T
+
+        modelClass.isAssignableFrom(IssueEditorViewModel::class.java) ->
+            IssueEditorViewModel(repository) as T
+
+        else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }
 }
