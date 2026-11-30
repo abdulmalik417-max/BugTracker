@@ -164,14 +164,14 @@ claimed.
 
 ## 15. Backend workspace migration
 
-The active workspace key is `bugtracker-unit3-abdulmalik-mohsen`. The previous
-key was `bugtracker-unit3-osama-anwar-mohsen`, but no remote records were found
-under it at migration time, so no remote data was modified or deleted. Because
-the public API provides no complete paginated workspace listing, full remote
-migration could not be guaranteed; new records use the new key only, and any
-old records remain untouched in the public workspace. A separate local
-database may exist under the old `com.osama.bugtracker` application ID; it was
-not uninstalled or destroyed.
+The active workspace key is `bugtracker-unit3-abdulmalik-mohsen`. The earlier
+workspace key was retired, and no remote records were found under it at
+migration time, so no remote data was modified or deleted. Because the public
+API provides no complete paginated workspace listing, full remote migration
+could not be guaranteed; new records use the new key only, and any records
+under the retired workspace remain untouched in the public workspace. A
+separate local database may exist under the former application ID; it was not
+uninstalled or destroyed.
 
 ## 16. Git workflow
 
