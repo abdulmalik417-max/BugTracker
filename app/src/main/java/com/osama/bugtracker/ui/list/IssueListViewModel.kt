@@ -13,10 +13,15 @@ import androidx.lifecycle.viewModelScope
 import com.osama.bugtracker.data.local.IssueEntity
 import com.osama.bugtracker.data.local.IssueStatus
 import com.osama.bugtracker.data.repository.IssueRepository
+import com.osama.bugtracker.data.repository.SyncReport
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 
 private const val KEY_SEARCH = "searchQuery"
@@ -73,6 +78,12 @@ class IssueListViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = IssueListUiState(),
     )
+
+    /** Real synchronization outcomes for snackbar feedback. */
+    val syncReports: SharedFlow<SyncReport> = repository.lastSyncReport
+        .filterNotNull()
+        .distinctUntilChanged()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 0)
 
     /** Updates the search text. */
     fun onSearchQueryChange(value: String) {

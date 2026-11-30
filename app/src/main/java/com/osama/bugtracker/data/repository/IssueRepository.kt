@@ -19,6 +19,9 @@ import com.osama.bugtracker.data.remote.toRemoteIssue
 import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 private const val NETWORK_ERROR = "Connection problem. Your change will sync later."
 private const val REJECTED_ERROR = "The server could not accept this change."
@@ -103,6 +106,11 @@ class IssueRepository(
     /** Observes the count of pending issues that exhausted their retry attempts. */
     fun observeFailedCount(): Flow<Int> =
         dao.observeFailedCount(SyncState.SYNCED, MAX_ATTEMPTS_PER_ISSUE)
+
+    private val _lastSyncReport = MutableStateFlow<SyncReport?>(null)
+
+    /** Latest synchronization outcome for UI feedback. */
+    val lastSyncReport: StateFlow<SyncReport?> = _lastSyncReport.asStateFlow()
 
     /** Returns one issue by local identifier. */
     suspend fun getIssue(id: Long): IssueEntity? = dao.getById(id)
@@ -212,7 +220,9 @@ class IssueRepository(
         val tracker = SyncTracker()
         val hadPendingChanges = pushPendingChanges(tracker)
         if (forcePull || !hadPendingChanges) pullRemoteChanges(tracker)
-        return tracker.build()
+        val report = tracker.build()
+        _lastSyncReport.value = report
+        return report
     }
 
     private suspend fun pushPendingChanges(tracker: SyncTracker): Boolean {
